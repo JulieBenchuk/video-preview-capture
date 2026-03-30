@@ -18,11 +18,23 @@ const makePreview = () => {
   isPreviewLoaded.value = true
 }
 
-const downloadPreview = () => {
+const downloadPreview = async () => {
+  const blob = await new Promise<Blob | null>((resolve) =>
+    previewCanvas.value!.toBlob(resolve, 'image/png'),
+  )
+
+  if (!blob) {
+    alert('Не удалось сохранить превью')
+    return
+  }
+
+  const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
-  link.href = previewCanvas.value!.toDataURL()
+  link.href = url
   link.download = 'preview.png'
   link.click()
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 const cleanUp = () => {
