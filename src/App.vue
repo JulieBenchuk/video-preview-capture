@@ -1,4 +1,51 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+
+import { ref, useTemplateRef } from "vue";
+
+const fileUrl = ref<string | null>(null)
+const isVideoLoaded = ref(false)
+const isPreviewLoaded = ref(false)
+const videoPlayer = useTemplateRef<HTMLVideoElement>('player')
+const previewCanvas = useTemplateRef<HTMLCanvasElement>('preview')
+
+const makePreview = () => {
+  const canvas = previewCanvas.value!
+  const context = canvas.getContext('2d')!
+  const videoPlayerEl = videoPlayer.value!
+  canvas.width = videoPlayerEl.videoWidth
+  canvas.height = videoPlayerEl.videoHeight
+  context.drawImage(videoPlayerEl, 0, 0)
+  isPreviewLoaded.value = true
+}
+
+const downloadPreview = () => {
+  const link = document.createElement('a')
+  link.href = previewCanvas.value!.toDataURL()
+  link.download = 'preview.png'
+  link.click()
+}
+
+const cleanUp = () => {
+  isPreviewLoaded.value = false
+  previewCanvas.value?.getContext('2d')?.clearRect(0, 0, previewCanvas.value?.width, previewCanvas.value?.height)
+  if (fileUrl.value) {
+    URL.revokeObjectURL(fileUrl.value)
+    fileUrl.value = null
+  }
+}
+
+window.addEventListener('beforeunload', cleanUp)
+
+const selectVideoFile = (event: Event) => {
+  isVideoLoaded.value = false
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  fileUrl.value = URL.createObjectURL(file)
+}
+
+</script>
 
 <template>
   <div class="wrap" role="application">
@@ -6,11 +53,11 @@
       <h1>Генератор превью</h1>
 
       <div class="controls">
-        <label class="file" title="Выберите видео файл">
+        <label class="file" title="Выберите видео файл" @change="selectVideoFile">
           <input type="file" accept="video/*" />
         </label>
-        <button class="btn secondary" disabled>Предпросмотр</button>
-        <button class="btn" disabled>Скачать превью</button>
+        <button class="btn secondary" :disabled="!isVideoLoaded" @click="makePreview">Предпросмотр</button>
+        <button class="btn" :disabled="!isPreviewLoaded" @click="downloadPreview">Скачать превью</button>
       </div>
     </header>
 
@@ -18,7 +65,14 @@
       <section class="panel" aria-labelledby="playerLabel">
         <header><h2 id="playerLabel">Проигрыватель</h2></header>
         <div class="body">
-          <video controls playsinline></video>
+          <video
+              ref="player"
+              controls
+              playsinline
+              :src="fileUrl ?? undefined"
+              @canplay="isVideoLoaded = true">
+
+          </video>
         </div>
       </section>
 
