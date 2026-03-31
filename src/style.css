@@ -121,10 +121,14 @@ h2 {
 video,
 canvas {
   width: 100%;
+  height: auto;
   border-radius: 10px;
   display: block;
   background: #0a0f20;
   border: 1px solid #1f2b4f;
+}
+
+video {
   min-height: 280px;
 }
 
